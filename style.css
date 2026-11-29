@@ -196,3 +196,40 @@ main{background:transparent!important}
     flex:0 0 auto;
   }
 }
+
+
+/* Meu Convite — escolha clara entre presença e consulta de presente. */
+.rsvpShell .inviteEntryChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:24px auto 18px;max-width:760px}
+.rsvpShell .inviteEntryChoice{appearance:none;display:flex;align-items:flex-start;text-align:left;gap:12px;min-height:112px;padding:18px 17px;background:#fffefa;border:1px solid #ded9c5;border-radius:17px;box-shadow:0 3px 12px #4c54270e;color:#4c5d39;cursor:pointer;transition:border-color .16s ease,background-color .16s ease,box-shadow .16s ease}
+.rsvpShell .inviteEntryChoice>svg:first-child{width:24px;height:24px;flex-shrink:0;margin-top:2px;color:#687e50}
+.rsvpShell .inviteEntryChoice>svg:last-child{width:17px;height:17px;flex-shrink:0;margin-top:5px;color:#879574}
+.rsvpShell .inviteEntryChoice>span{flex:1;display:grid;gap:8px}
+.rsvpShell .inviteEntryChoice strong{font-size:15px;line-height:1.3;color:#475b39}
+.rsvpShell .inviteEntryChoice small{font-size:12px;line-height:1.55;color:#6f7864}
+.rsvpShell .inviteEntryChoice:hover,.rsvpShell .inviteEntryChoice.selected{border-color:#829765;background:#f2f6e9;box-shadow:0 0 0 2px #82976525}
+.rsvpShell .inviteEntryChoice:focus-visible,.rsvpShell .inviteSummaryActions button:focus-visible,.rsvpShell .inviteCancelEdit:focus-visible{outline:3px solid #9cb581;outline-offset:3px}
+.rsvpShell .inviteSearchHeading{font-size:15px;font-weight:700;color:#51663e;margin:18px 0 5px}
+.rsvpShell .inviteSearchHelp{color:#77816b;font-size:13px;margin:0 auto 10px;line-height:1.5}
+.rsvpShell .inviteSummary{margin:24px auto 16px;padding:20px 22px;max-width:740px;background:#fffdf8;border:1px solid #e1dcc9;border-radius:18px;text-align:left}
+.rsvpShell .inviteSummary h3{color:#485d38;margin:0 0 15px;font:700 20px 'Playfair Display',serif}
+.rsvpShell .inviteSummaryRows{display:grid;gap:0}
+.rsvpShell .inviteSummaryPerson{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #eee8d9;font-size:14px}
+.rsvpShell .inviteSummaryPerson>span{min-width:0;overflow-wrap:anywhere}
+.rsvpShell .invitePresence{font-size:12px;font-weight:700;padding:5px 10px;border-radius:50px;background:#f1eee4;color:#777366;white-space:nowrap}
+.rsvpShell .invitePresence.yes{background:#e6efdc;color:#4e663e}
+.rsvpShell .invitePresence.no{background:#f9eae4;color:#8a5344}
+.rsvpShell .inviteSummaryActions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.rsvpShell .inviteSummaryActions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1 1 190px;min-height:44px;border:1px solid #b3c49f;border-radius:11px;background:#f4f8ed;color:#49653e;font-weight:700;cursor:pointer;padding:10px 14px}
+.rsvpShell .inviteSummaryActions button svg{width:17px;height:17px}
+.rsvpShell .inviteSummaryActions button:hover:not(:disabled){background:#e7efdb}
+.rsvpShell .inviteSummaryActions button:disabled{opacity:.5;cursor:not-allowed}
+.rsvpShell .inviteSummaryFootnote{display:block;margin-top:12px;color:#727863;font-size:12px;line-height:1.5}
+.rsvpShell .inviteCancelEdit{display:block;width:100%;max-width:360px;margin:12px auto 0;padding:11px;background:transparent;color:#5d6f46;border:1px solid #d5dcc8;border-radius:10px;font-weight:700;cursor:pointer}
+.rsvpShell .inviteCancelEdit:hover{background:#f1f5e8}
+@media(max-width:680px){
+ .rsvpShell .inviteEntryChoices{grid-template-columns:minmax(0,1fr);gap:10px}
+ .rsvpShell .inviteEntryChoice{min-height:0;padding:15px 14px}
+ .rsvpShell .inviteSummary{padding:16px 15px}
+ .rsvpShell .inviteSummaryActions{flex-direction:column}
+ .rsvpShell .inviteSummaryActions button{flex:0 0 auto;width:100%}
+}
