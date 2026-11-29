@@ -35,6 +35,39 @@ test('backend preserva tamanhos atribuídos ao aumentar a quantidade e mantém c
 
 test('prévia não grava respostas reais enquanto API de produção aguarda ativação',()=>{
  assert.match(ui,/const isInvitePreview=/);
- assert.match(ui,/if\(isInvitePreview\)\{setError\('Prévia de leitura/);
+ assert.match(ui,/if\(isInvitePreview\)\{setError\('Esta é uma prévia de navegação/);
  assert.match(ui,/className="giftPreviewNotice"/);
+});
+
+test('Meu Convite diferencia presença e presente antes do acesso por código',()=>{
+ assert.match(ui,/>Como podemos ajudar\?/);
+ assert.match(ui,/className="inviteEntryChoices"/);
+ assert.match(ui,/Confirmar ou alterar presença/);
+ assert.match(ui,/Consultar meu presente/);
+ assert.match(ui,/entryChoice&&<><p className="inviteSearchHeading"/);
+ assert.match(ui,/setEntryChoice\('gift'\)/);
+ assert.match(ui,/setEntryChoice\('presence'\)/);
+});
+
+test('acesso existente abre resumo sem exigir novo salvamento',()=>{
+ assert.match(ui,/setInviteView\(d\.family\.status==='invited'\?'presence':'summary'\)/);
+ assert.match(ui,/submitted&&inviteView==='summary'&&<div className="inviteSummary"/);
+ assert.match(ui,/submitted&&inviteView==='summary'&&<Result/);
+ assert.match(ui,/Sem presenças confirmadas no núcleo/);
+ assert.match(ui,/inviteView!=='summary'&&<>/);
+ assert.match(ui,/Consulte suas informações sem precisar salvar novamente/);
+});
+
+test('edição de presença e fraldas são áreas separadas com cancelamento seguro',()=>{
+ assert.match(ui,/inviteView==='presence'&&<div className="people"/);
+ assert.match(ui,/attending>0&&\(inviteView==='gift'\|\|!submitted\)/);
+ assert.match(ui,/setInviteView\('presence'\)/);
+ assert.match(ui,/setInviteView\('gift'\)/);
+ assert.match(ui,/const cancelEdit=\(\)=>\{if\(savedDraft\)/);
+ assert.match(ui,/setPeople\(savedDraft\.people\.map/);
+ assert.match(ui,/setGiftMode\(savedDraft\.giftMode\)/);
+ assert.match(ui,/disabled=\{locked\|\|deadlineExpired\}/);
+ assert.match(ui,/disabled=\{locked\|\|deadlineExpired\|\|!attending\}/);
+ assert.match(css,/\.rsvpShell \.inviteEntryChoices/);
+ assert.match(css,/@media\(max-width:680px\)/);
 });
