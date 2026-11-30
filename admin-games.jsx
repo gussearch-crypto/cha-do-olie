@@ -127,13 +127,17 @@ const bellyLabel=settings?.belly_revealed?'Resultado revelado':savedBellyMeasure
 const bellyDescription=settings?.belly_revealed?'Os vencedores da brincadeira já foram divulgados.':savedBellyMeasure!=null?'Medida oficial registrada. Os vencedores continuam em segredo.':settings?.belly_open?'A brincadeira está recebendo palpites.':'A brincadeira está encerrada e ainda não tem medida oficial.';
 const bellyAction=settings?.belly_revealed?'Consultar controles':savedBellyMeasure!=null?'Preparar revelação':'Abrir controle da barriga';
 const [eligibilityBusy,setEligibilityBusy]=useState(null);
+const [eligibilityPreviewOverrides,setEligibilityPreviewOverrides]=useState({});
+const previewEligibility=isPreviewGamesHost(window.location.hostname);
+const displayedPrizeEligibility=g=>previewEligibility&&Object.prototype.hasOwnProperty.call(eligibilityPreviewOverrides,g.id)?eligibilityPreviewOverrides[g.id]:g.award_eligible!==false;
+const displayedNonCompeting=birthGuesses.filter(g=>!displayedPrizeEligibility(g));
 const changePrizeEligibility=async(guess,eligible)=>{
- if(isPreviewGamesHost(window.location.hostname)){setError('Prévia somente leitura: a elegibilidade não foi alterada no banco de produção.');return}
+ if(previewEligibility){setEligibilityPreviewOverrides(prev=>({...prev,[guess.id]:eligible}));setError('');setNote('Simulação: '+guess.participant_name+(eligible?' voltou a concorrer.':' foi marcado como não concorrente.')+' Nenhuma alteração foi gravada no Supabase.');return}
  if(settings?.results_published){setError('As regras de premiação estão bloqueadas após a publicação dos resultados.');return}
  const question=eligible?'Voltar a incluir '+guess.participant_name+' na premiação?':'Marcar '+guess.participant_name+' como participante sem direito ao prêmio? A pontuação continuará sendo calculada.';
  if(!window.confirm(question))return;
  setEligibilityBusy(guess.id);setError('');setNote('');
- try{await api({action:'adminPrizeEligibility',adminCode:code,guessId:guess.id,eligible});await load();setNote(eligible?'Palpite voltou a concorrer aos prêmios.':'Palpite marcado como não concorrente. A participação foi preservada.')}
+ try{await api({action:'adminPrizeEligibility',adminCode:code,guessId:guess.id,eligible});setGuesses(prev=>prev.map(row=>row.id===guess.id?{...row,award_eligible:eligible}:row));setNote(eligible?'Palpite voltou a concorrer aos prêmios. Alteração salva.':'Palpite marcado como não concorrente. Alteração salva; a pontuação foi preservada.')}
  catch(e){setError(e.message==='award_eligibility_locked'?'As regras estão bloqueadas após a publicação.':'Não foi possível salvar. Verifique a API e tente novamente.')}
  finally{setEligibilityBusy(null)}
 };
@@ -227,13 +231,13 @@ return <section className="oliverGamesAdmin oliverGamesAdminFocused" style={{pad
    </div>}
   {section==='entries'&&<div className="olieGamesSection"><div className="olieGamesSectionIntro"><h3>Palpites e participantes</h3><p>Consulte os palpites e defina quem poderá concorrer aos prêmios.</p></div>
    <section className="gameCard olieEligibilityPanel" aria-label="Elegibilidade dos palpites para premiação">
-    <div className="olieEligibilityHead"><div><h3>🏆 Quem concorre aos prêmios?</h3><p>Participantes marcados como “Não concorre” continuam registrados e com pontuação, mas os prêmios passam para os próximos elegíveis.</p></div><span>{nonCompetingGuesses.length} {nonCompetingGuesses.length===1?'palpite não concorrente':'palpites não concorrentes'}</span></div>
-    {guessesLoading&&!guessesLoaded?<p>Carregando participantes...</p>:birthGuesses.length===0?<p>Não há palpites de nascimento registrados.</p>:<div className="olieEligibilityList">{[...birthGuesses].sort((a,b)=>String(a.participant_name||'').localeCompare(String(b.participant_name||''),'pt-BR')).map(g=><div key={g.id} className={'olieEligibilityRow '+(g.award_eligible===false?'notEligible':'')}>
-      <div><strong>{g.participant_name}</strong><small>{g.participation_source==='online'?'Online':'Presencial'} · {g.award_eligible===false?'Participa, mas não concorre':'Concorre normalmente'}</small></div>
-      <button type="button" aria-pressed={g.award_eligible===false} disabled={eligibilityBusy!==null||!!settings?.results_published||isPreviewGamesHost(window.location.hostname)} onClick={()=>changePrizeEligibility(g,g.award_eligible===false)}>{eligibilityBusy===g.id?'Salvando...':g.award_eligible===false?'Voltar a concorrer':'Não concorre ao prêmio'}</button>
+    <div className="olieEligibilityHead"><div><h3>🏆 Quem concorre aos prêmios?</h3><p>Participantes marcados como “Não concorre” continuam registrados e com pontuação, mas os prêmios passam para os próximos elegíveis.</p></div><span>{displayedNonCompeting.length} {displayedNonCompeting.length===1?'palpite não concorrente':'palpites não concorrentes'}</span></div>
+    {guessesLoading&&!guessesLoaded?<p>Carregando participantes...</p>:birthGuesses.length===0?<p>Não há palpites de nascimento registrados.</p>:<div className="olieEligibilityList">{[...birthGuesses].sort((a,b)=>String(a.participant_name||'').localeCompare(String(b.participant_name||''),'pt-BR')).map(g=><div key={g.id} className={'olieEligibilityRow '+(!displayedPrizeEligibility(g)?'notEligible':'')}>
+      <div><strong>{g.participant_name}</strong><small>{g.participation_source==='online'?'Online':'Presencial'} · {!displayedPrizeEligibility(g)?'Não concorre ao prêmio — pontuação mantida':'Concorre ao prêmio'}</small></div>
+      <button type="button" aria-pressed={!displayedPrizeEligibility(g)} disabled={eligibilityBusy!==null||!!settings?.results_published} onClick={()=>changePrizeEligibility(g,!displayedPrizeEligibility(g))}>{eligibilityBusy===g.id?'Salvando...':!displayedPrizeEligibility(g)?'✓ Não concorre · Reverter':'Não concorre ao prêmio'}</button>
     </div>)}</div>}
     {settings?.results_published&&<p className="olieEligibilityNote">A configuração está bloqueada porque os resultados já foram publicados.</p>}
-    {isPreviewGamesHost(window.location.hostname)&&<p className="olieEligibilityNote">Prévia de leitura: você pode consultar os participantes, mas não alterar os registros reais.</p>}
+    {isPreviewGamesHost(window.location.hostname)&&<p className="olieEligibilityNote">Prévia de simulação: clique em “Não concorre ao prêmio” para testar a seleção. O cartão e o contador mudarão, mas nada será gravado no Supabase.</p>}
    </section>
    <section className="gameCard olieOnlineEntries" id="olie-remote-received" aria-label="Palpites online registrados">
     <div className="olieOnlineEntriesHead"><div><h3>🍼 Palpites online registrados <span>({remoteGuesses.length})</span></h3><p>Dados lidos diretamente da API. Estes registros não dependem do navegador do participante.</p></div><button type="button" className="olieOnlineEntriesRefresh" onClick={load} disabled={guessesLoading}>{guessesLoading?'Atualizando...':'Atualizar palpites'}</button></div>
