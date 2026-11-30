@@ -815,3 +815,21 @@
 .oliverGamesAdmin .olieAdminFamilyMessage{width:100%;padding:14px 16px;margin-top:8px;background:#fafdf7;border:1px solid #dbe8d3;border-radius:12px;overflow-wrap:anywhere}
 .oliverGamesAdmin .olieAdminFamilyMessage strong{font-size:13px;color:#48653d}
 .oliverGamesAdmin .olieAdminFamilyMessage p{margin:6px 0 0;white-space:pre-wrap;font-size:14px;line-height:1.6;color:#405738}
+
+/* Jogos > Recadinhos — painel privativo, independente da lista de palpites. */
+.oliverGamesAdmin .olieFamilyMessagesPanel{display:grid;gap:16px}
+.oliverGamesAdmin .olieFamilyMessagesHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.oliverGamesAdmin .olieFamilyMessagesHead>div{display:grid;gap:5px}
+.oliverGamesAdmin .olieFamilyMessagesHead strong{font-size:16px;color:#415b36}
+.oliverGamesAdmin .olieFamilyMessagesHead small{font-size:12px;color:#6b8062}
+.oliverGamesAdmin .olieFamilyMessagesSearch{display:grid;gap:7px;font-weight:700;font-size:12px;color:#556b48;max-width:470px}
+.oliverGamesAdmin .olieFamilyMessagesSearch input{width:100%;min-height:44px;border:1px solid #c5d1ba;border-radius:10px;padding:10px 12px;background:#fffefa;color:#3e5238;font:inherit}
+.oliverGamesAdmin .olieFamilyMessagesSearch input:focus-visible{outline:3px solid #aac196;outline-offset:2px}
+.oliverGamesAdmin .olieFamilyMessagesList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.oliverGamesAdmin .olieFamilyMessageCard{min-width:0;padding:18px;border:1px solid #dfe7d8;border-radius:15px;background:#fffdf7;box-shadow:0 4px 18px #435b2610}
+.oliverGamesAdmin .olieFamilyMessageMeta{display:flex;flex-direction:column;gap:5px}
+.oliverGamesAdmin .olieFamilyMessageMeta strong{color:#435b38;font-size:15px}
+.oliverGamesAdmin .olieFamilyMessageMeta small{color:#7b866f;font-size:12px}
+.oliverGamesAdmin .olieFamilyMessageCard p{margin:14px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;color:#46533c}
+.oliverGamesAdmin .olieFamilyMessagesPrivacy{font-size:12px;color:#728268;margin:0}
+@media(max-width:700px){.oliverGamesAdmin .olieFamilyMessagesList{grid-template-columns:minmax(0,1fr)}.oliverGamesAdmin .olieFamilyMessagesHead button{width:100%}}
