@@ -29,6 +29,9 @@ const sortForAwards=(rows:any[],settings:any)=>{
  const key=rule==="closest_datetime"?"differenceMinutes":rule==="closest_weight"?"differenceGrams":"differenceCm";
  return [...rows].sort((a,b)=>a[key]-b[key]||b.total-a.total||a.differenceMinutes-b.differenceMinutes||a.differenceGrams-b.differenceGrams||a.differenceCm-b.differenceCm||Date.parse(a.registeredAt||"9999-12-31")-Date.parse(b.registeredAt||"9999-12-31")||String(a.id).localeCompare(String(b.id)));
 };
+const eligibleForPrize=row=>row.awardEligible!==false;
+const awardedRows=(rows,settings)=>sortForAwards(rows,settings).filter(eligibleForPrize).slice(0,countWinners(settings));
+const awardedIds=(rows,settings)=>new Set(awardedRows(rows,settings).map(row=>row.id));
 const validPixPayload=(v:string)=>{
  if(v.length<45||v.length>1500||!v.startsWith("000201")||!/br\.gov\.bcb\.pix/i.test(v)||!/6304[0-9A-Fa-f]{4}$/.test(v))return false;
  let crc=0xffff;
@@ -46,7 +49,7 @@ function birthRank(rows:any[],official:any){
   const end=Date.parse(official.date+"T"+official.time+":00Z");
   const minutes=Math.abs(start-end)/60000,grams=Math.abs(Number(r.weight_g)-Number(official.weight)),cm=Math.abs(Number(r.length_cm)-Number(official.length));
   const dateTimePoints=point(200,minutes,20160),weightPoints=point(100,grams,500),lengthPoints=point(100,cm,5);
-  return {id:r.id,name:r.participant_name,source:r.participation_source||"cha",contact:r.contact_whatsapp||null,contactStatus:r.prize_contact_status||"pending",contactedAt:r.prize_contacted_at||null,registeredAt:r.created_at||null,guessDate:r.birth_date,guessTime:String(r.birth_time).slice(0,5),guessWeight:r.weight_g,guessLength:r.length_cm,differenceMinutes:minutes,differenceGrams:grams,differenceCm:cm,dateTimePoints,weightPoints,lengthPoints,total:dateTimePoints+weightPoints+lengthPoints};
+  return {id:r.id,name:r.participant_name,source:r.participation_source||"cha",contact:r.contact_whatsapp||null,contactStatus:r.prize_contact_status||"pending",contactedAt:r.prize_contacted_at||null,awardEligible:r.award_eligible!==false,registeredAt:r.created_at||null,guessDate:r.birth_date,guessTime:String(r.birth_time).slice(0,5),guessWeight:r.weight_g,guessLength:r.length_cm,differenceMinutes:minutes,differenceGrams:grams,differenceCm:cm,dateTimePoints,weightPoints,lengthPoints,total:dateTimePoints+weightPoints+lengthPoints};
  }).filter(x=>Number.isFinite(x.total)).sort((a,b)=>b.total-a.total||a.differenceMinutes-b.differenceMinutes||a.differenceGrams-b.differenceGrams||a.differenceCm-b.differenceCm||Date.parse(a.registeredAt||"9999-12-31")-Date.parse(b.registeredAt||"9999-12-31")||String(a.id).localeCompare(String(b.id)));
 }
 Deno.serve(async req=>{if(req.method==="OPTIONS")return new Response("ok",{headers:cors});if(req.method!=="POST")return reply({error:"method_not_allowed"},405);
@@ -55,9 +58,18 @@ const {data:config,error:ce}=await db.from("oliver_game_settings").select("*").e
 
 if(action==="adminListGuesses"){
  if(!(await admin(b.adminCode)))return reply({error:"unauthorized"},401);
- const {data:rows,error}=await db.from("oliver_game_guesses").select("id,participant_name,participation_source,birth_date,birth_time,weight_g,length_cm,belly_cm,created_at,outside_guest_list,guest_id,contact_whatsapp,family_message").order("created_at",{ascending:false});
+ const {data:rows,error}=await db.from("oliver_game_guesses").select("id,participant_name,participation_source,birth_date,birth_time,weight_g,length_cm,belly_cm,created_at,outside_guest_list,guest_id,contact_whatsapp,family_message,award_eligible").order("created_at",{ascending:false});
  if(error)return reply({error:"guesses_read_failed"},500);
  return reply({ok:true,settings:config,guesses:rows||[]});
+}
+if(action==="adminPrizeEligibility"){
+ if(!(await admin(b.adminCode)))return reply({error:"unauthorized"},401);
+ if(config.results_published)return reply({error:"award_eligibility_locked"},409);
+ const guessId=String(b.guessId||"");
+ if(!/^[0-9a-f-]{36}$/i.test(guessId)||typeof b.eligible!=="boolean")return reply({error:"invalid_prize_eligibility"},400);
+ const {data,error}=await db.from("oliver_game_guesses").update({award_eligible:b.eligible}).eq("id",guessId).not("birth_date","is",null).select("id,award_eligible").maybeSingle();
+ if(error)return reply({error:"eligibility_save_failed"},500);
+ return data?reply({ok:true,id:data.id,eligible:data.award_eligible}):reply({error:"guess_not_found"},404);
 }
 if(action==="adminGiftSet"){
   if(!(await admin(b.adminCode)))return reply({error:"unauthorized"},401);
@@ -134,14 +146,14 @@ if(action==="lookupBirthByContact"){
  const published=!!config.results_published&&!!official.date&&!!official.time&&official.weight!=null&&official.length!=null;
  const results:any={};
  if(published){
-  const {data:all,error:rankingError}=await db.from("oliver_game_guesses").select("id,participant_name,participation_source,birth_date,birth_time,weight_g,length_cm").not("birth_date","is",null);
+  const {data:all,error:rankingError}=await db.from("oliver_game_guesses").select("id,participant_name,participation_source,birth_date,birth_time,weight_g,length_cm,award_eligible").not("birth_date","is",null);
   if(rankingError)return reply({error:"lookup_failed"},500);
   const ranking=sortForAwards(birthRank(all||[],official),config);
   for(const record of guesses){
    const index=ranking.findIndex((r:any)=>r.id===record.id);
    if(index>=0){
     const x=ranking[index];
-    results[record.id]={position:index+1,isWinner:index<countWinners(config),winner_count:countWinners(config),winner_rule:awardRule(config),winner_rule_label:ruleLabels[awardRule(config)],totalParticipants:ranking.length,total:x.total,dateTimePoints:x.dateTimePoints,weightPoints:x.weightPoints,lengthPoints:x.lengthPoints,differenceMinutes:x.differenceMinutes,differenceGrams:x.differenceGrams,differenceCm:x.differenceCm,official};
+    results[record.id]={position:index+1,isWinner:awardedIds(ranking,config).has(record.id),awardEligible:x.awardEligible,winner_count:countWinners(config),winner_rule:awardRule(config),winner_rule_label:ruleLabels[awardRule(config)],totalParticipants:ranking.length,total:x.total,dateTimePoints:x.dateTimePoints,weightPoints:x.weightPoints,lengthPoints:x.lengthPoints,differenceMinutes:x.differenceMinutes,differenceGrams:x.differenceGrams,differenceCm:x.differenceCm,official};
    }
   }
  }
@@ -173,10 +185,10 @@ if(action==="adminResultPublication"||action==="adminPrizeContact"){
  if(!ready)return reply({error:"official_missing"},409);
  const status=String(b.status||""),guessId=String(b.guessId||"");
  if(!["pending","contacted","confirmed","delivered"].includes(status)||!/^[0-9a-f-]{36}$/i.test(guessId))return reply({error:"invalid_status"},400);
- const {data:all,error:readError}=await db.from("oliver_game_guesses").select("id,participant_name,birth_date,birth_time,weight_g,length_cm").not("birth_date","is",null);
+ const {data:all,error:readError}=await db.from("oliver_game_guesses").select("id,participant_name,birth_date,birth_time,weight_g,length_cm,award_eligible").not("birth_date","is",null);
  if(readError)return reply({error:"read_failed"},500);
  const official={date:config.actual_birth_date,time:String(announcement.birth_time).slice(0,5),weight:config.actual_weight_g,length:config.actual_length_cm};
- if(!sortForAwards(birthRank(all||[],official),config).slice(0,countWinners(config)).some((r:any)=>r.id===guessId))return reply({error:"not_a_winner"},403);
+ if(!awardedIds(birthRank(all||[],official),config).has(guessId))return reply({error:"not_a_winner"},403);
  const {error}=await db.from("oliver_game_guesses").update({prize_contact_status:status,prize_contacted_at:status==="pending"?null:new Date().toISOString()}).eq("id",guessId);
  return error?reply({error:"save_failed"},500):reply({ok:true});
 }
@@ -303,11 +315,12 @@ if(action==="adminBirthRanking"||action==="publicBirthRanking"){
  if(!isAdmin&&!config.results_published)return reply({ready:false,ranking:[]});
  const official={date:config.actual_birth_date,time:announcement?.birth_time?.slice(0,5),weight:config.actual_weight_g,length:config.actual_length_cm};
  if(!official.date||!official.time||official.weight==null||official.length==null)return reply({ready:false,ranking:[]});
- const {data:guesses,error}=await db.from("oliver_game_guesses").select(isAdmin?"id,participant_name,participation_source,birth_date,birth_time,weight_g,length_cm,contact_whatsapp,prize_contact_status,prize_contacted_at,created_at":"id,participant_name,participation_source,birth_date,birth_time,weight_g,length_cm,created_at").not("birth_date","is",null);
+ const {data:guesses,error}=await db.from("oliver_game_guesses").select(isAdmin?"id,participant_name,participation_source,birth_date,birth_time,weight_g,length_cm,contact_whatsapp,prize_contact_status,prize_contacted_at,created_at,award_eligible":"id,participant_name,participation_source,birth_date,birth_time,weight_g,length_cm,created_at,award_eligible").not("birth_date","is",null);
  if(error)return reply({error:"ranking_failed"},500);
  const ranked=sortForAwards(birthRank(guesses||[],official),config);
+ const winnerIds=awardedIds(ranked,config);
  const missingTime=(guesses||[]).filter((row:any)=>!row.birth_time).length;
- return reply({ready:true,official,ranking:isAdmin?ranked:ranked.slice(0,countWinners(config)).map((r:any)=>({name:r.name,registeredAt:r.registeredAt,total:r.total,dateTimePoints:r.dateTimePoints,weightPoints:r.weightPoints,lengthPoints:r.lengthPoints,differenceMinutes:r.differenceMinutes,differenceGrams:r.differenceGrams,differenceCm:r.differenceCm})),total:ranked.length,winner_count:countWinners(config),winner_rule:awardRule(config),winner_rule_label:ruleLabels[awardRule(config)],missingTime:isAdmin?missingTime:undefined,published:!!config.results_published});
+ return reply({ready:true,official,ranking:isAdmin?ranked.map(r=>({...r,isWinner:winnerIds.has(r.id)})):awardedRows(ranked,config).map((r:any)=>({name:r.name,registeredAt:r.registeredAt,total:r.total,dateTimePoints:r.dateTimePoints,weightPoints:r.weightPoints,lengthPoints:r.lengthPoints,differenceMinutes:r.differenceMinutes,differenceGrams:r.differenceGrams,differenceCm:r.differenceCm})),total:ranked.length,eligible_count:ranked.filter(eligibleForPrize).length,winner_count:countWinners(config),winner_rule:awardRule(config),winner_rule_label:ruleLabels[awardRule(config)],missingTime:isAdmin?missingTime:undefined,published:!!config.results_published});
 }
 if(action==="searchGuests"){const q=String(b.query||"").trim();if(q.length<2)return reply({items:[]});const {data,error}=await db.from("guests").select("id,family_id,name").ilike("name","%"+q.replace(/[%_]/g,"")+"%").limit(12);if(error)return reply({error:"search_failed"},500);const ids=[...new Set((data||[]).map((g:any)=>g.family_id))];const {data:fams}=await db.from("families").select("id,display_name").in("id",ids.length?ids:["00000000-0000-0000-0000-000000000000"]);return reply({items:(data||[]).map((g:any)=>({id:g.id,name:g.name,family:(fams||[]).find((f:any)=>f.id===g.family_id)?.display_name||"Família"}))})}
 const bucket="oliver-birth";
