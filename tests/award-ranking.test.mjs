@@ -121,6 +121,7 @@ test('API protege atualização por senha e bloqueia alterações após divulga�
  assert.match(source,/if\(!\(await admin\(b\.adminCode\)\)\)return reply\(\{error:"unauthorized"\},401\)/);
  assert.match(source,/if\(config\.results_published\)return reply\(\{error:"award_eligibility_locked"\},409\)/);
  assert.match(source,/\.update\(\{award_eligible:b\.eligible\}\)/);
+ assert.match(source,/list\.filter\(r=>r\.award_eligible!==false&&r\.birth_date===config\.actual_birth_date/);
  assert.match(source,/\.select\("id,award_eligible"\)\.maybeSingle\(\)/);
  const db=readFileSync(new URL('../supabase/migrations/202611300001_award_eligibility.sql',import.meta.url),'utf8');
  assert.match(db,/add column if not exists award_eligible boolean not null default true/);
