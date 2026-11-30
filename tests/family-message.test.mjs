@@ -41,3 +41,15 @@ test('migração é opcional e não altera palpites anteriores',()=>{
  assert.match(migration,/char_length\(family_message\) <= 500/);
  assert.doesNotMatch(migration,/\bupdate\b|\bdelete\b|\btruncate\b/i);
 });
+
+test('painel possui aba própria de recadinhos com contador, busca e atualização',()=>{
+ assert.match(admin,/\['messages','💌 Recadinhos \('\+familyMessages\.length\+'\)'\]/);
+ assert.match(admin,/section==='messages'&&<div className="olieGamesSection olieFamilyMessagesSection"/);
+ assert.match(admin,/Recadinhos para o Oliver/);
+ assert.match(admin,/visibleFamilyMessages\.map\(g=>/);
+ assert.match(admin,/type="search" value=\{messageSearch\}/);
+ assert.match(admin,/Atualizar mensagens/);
+ assert.match(admin,/Acesso administrativo/);
+ assert.match(admin,/familyMessages=remoteGuesses\.filter\(g=>typeof g\.family_message==='string'/);
+ assert.doesNotMatch(admin,/localStorage\.setItem\(['"]family_message/);
+});
