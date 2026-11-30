@@ -19,7 +19,7 @@ const helpers=source.slice(helpersStart,helpersEnd)
 const rank=source.slice(rankStart,rankEnd)
  .replace('function birthRank(rows:any[],official:any)','function birthRank(rows,official)')
  .replace('const point=(max:number,diff:number,ref:number)','const point=(max,diff,ref)');
-const {countWinners,awardRule,sortForAwards,birthRank}=runInNewContext(helpers+'\n'+rank+'\n({countWinners,awardRule,sortForAwards,birthRank})');
+const {countWinners,awardRule,sortForAwards,birthRank,awardedRows,awardedIds}=runInNewContext(helpers+'\n'+rank+'\n({countWinners,awardRule,sortForAwards,birthRank,awardedRows,awardedIds})');
 
 const official={date:'2027-01-28',time:'10:00',weight:3000,length:50};
 const guess=(id,{date='2027-01-28',time='10:00',weight=3000,length=50,registeredAt='2026-11-20T10:00:00Z'}={})=>({
@@ -68,9 +68,9 @@ test('consulta individual, premiação, demonstração e ranking público usam a
  assert.match(source,/const ranking=sortForAwards\(birthRank\(all\|\|\[\],official\),config\)/);
  assert.match(source,/const ranked=sortForAwards\(birthRank\(guesses\|\|\[\],official\),config\)/);
  assert.match(source,/const ranking=sortForAwards\(birthRank\(guesses\|\|\[\],official\),config\)/);
- assert.match(source,/ranked\.slice\(0,countWinners\(config\)\)/);
- assert.match(source,/isWinner:index<countWinners\(config\)/);
- assert.match(source,/\.slice\(0,countWinners\(config\)\)\.some/);
+ assert.match(source,/awardedRows\(ranked,config\)/);
+ assert.match(source,/isWinner:awardedIds\(ranking,config\)\.has\(record\.id\)/);
+ assert.match(source,/awardedIds\(birthRank\(all\|\|\[\],official\),config\)\.has\(guessId\)/);
  assert.match(source,/if\(!isAdmin&&!config\.results_published\)return reply\(\{ready:false,ranking:\[\]\}\)/);
 });
 
@@ -79,4 +79,60 @@ test('migração focalizada não modifica participantes nem divulga resultados',
  assert.match(migration,/add column if not exists winner_rule text not null default 'overall_score'/);
  assert.match(migration,/winner_count between 1 and 3/);
  assert.doesNotMatch(migration,/\b(delete|truncate|update|drop table)\b/i);
+});
+
+test('maior pontuação excluída da premiação passa o prêmio ao próximo elegível',()=>{
+ const all=[
+  guess('pai',{registeredAt:'2026-11-17T11:00:00Z'}),
+  guess('convidado',{weight:3070,registeredAt:'2026-11-18T11:00:00Z'}),
+  guess('mae',{weight:3150,registeredAt:'2026-11-19T11:00:00Z'})
+ ];
+ all[0].award_eligible=false;
+ all[2].award_eligible=false;
+ const ranked=sortForAwards(birthRank(all,official),{});
+ assert.equal(ranked[0].id,'pai');
+ assert.equal(ranked[0].awardEligible,false);
+ assert.equal(ranked[0].total,400);
+ assert.deepEqual(Array.from(awardedIds(ranked,{})),['convidado']);
+ assert.equal(awardedRows(ranked,{})[0].id,'convidado');
+ assert.equal(ranked.length,3);
+ assert.equal(ranked[0].total>awardedRows(ranked,{})[0].total,true);
+});
+
+test('é possível reverter a exclusão e considerar até três vencedores elegíveis',()=>{
+ const all=[guess('pai'),guess('mae',{weight:3025}),guess('amigo',{weight:3050})];
+ all[0].award_eligible=false;
+ let ranked=birthRank(all,official);
+ assert.equal(awardedRows(ranked,{winner_count:3}).length,2);
+ all[0].award_eligible=true;
+ ranked=birthRank(all,official);
+ assert.equal(awardedRows(ranked,{winner_count:3}).length,3);
+ assert.equal(awardedRows(ranked,{})[0].id,'pai');
+});
+test('ranking vazio de elegíveis não cria premiado fictício',()=>{
+ const all=[guess('pai'),guess('mae',{weight:3050})];
+ all.forEach(g=>g.award_eligible=false);
+ const ranked=birthRank(all,official);
+ assert.equal(ranked.length,2);
+ assert.equal(awardedRows(ranked,{}).length,0);
+});
+test('API protege atualização por senha e bloqueia alterações após divulgação',()=>{
+ assert.match(source,/if\(action==="adminPrizeEligibility"\)/);
+ assert.match(source,/if\(!\(await admin\(b\.adminCode\)\)\)return reply\(\{error:"unauthorized"\},401\)/);
+ assert.match(source,/if\(config\.results_published\)return reply\(\{error:"award_eligibility_locked"\},409\)/);
+ assert.match(source,/\.update\(\{award_eligible:b\.eligible\}\)/);
+ assert.match(source,/\.select\("id,award_eligible"\)\.maybeSingle\(\)/);
+ const db=readFileSync(new URL('../supabase/migrations/202611300001_award_eligibility.sql',import.meta.url),'utf8');
+ assert.match(db,/add column if not exists award_eligible boolean not null default true/);
+ assert.doesNotMatch(db,/\b(delete|truncate|update)\b/i);
+});
+
+test('painel apresenta opção reversível em palpites de nascimento e ranking sinaliza vencedores reais',()=>{
+ const panel=readFileSync(new URL('../admin-games.jsx',import.meta.url),'utf8');
+ assert.match(panel,/Quem concorre aos prêmios\?/);
+ assert.match(panel,/changePrizeEligibility\(g,g\.award_eligible===false\)/);
+ assert.match(panel,/Voltar a concorrer/);
+ assert.match(panel,/Não concorre ao prêmio/);
+ assert.match(panel,/row\.isWinner&&<div className="oliverWinnerContact"/);
+ assert.match(panel,/isPreviewGamesHost\(window\.location\.hostname\)/);
 });
