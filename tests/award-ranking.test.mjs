@@ -128,12 +128,23 @@ test('API protege atualização por senha e bloqueia alterações após divulga�
  assert.doesNotMatch(db,/\b(delete|truncate|update)\b/i);
 });
 
-test('painel apresenta opção reversível em palpites de nascimento e ranking sinaliza vencedores reais',()=>{
+test('elegibilidade aparece dentro do palpite, não em painel separado',()=>{
  const panel=readFileSync(new URL('../admin-games.jsx',import.meta.url),'utf8');
- assert.match(panel,/Quem concorre aos prêmios\?/);
- assert.match(panel,/changePrizeEligibility\(g,g\.award_eligible===false\)/);
+ assert.doesNotMatch(panel,/className="gameCard olieEligibilityPanel"/);
+ assert.match(panel,/const eligibilityControl=g=><div className="olieGuessEligibility"/);
+ assert.match(panel,/\{eligibilityControl\(g\)\}\{g\.family_message/);
+ assert.match(panel,/g\.birth_date&&g\.participation_source!=='online'&&eligibilityControl\(g\)/);
+ assert.match(panel,/changePrizeEligibility\(g,!displayedPrizeEligibility\(g\)\)/);
  assert.match(panel,/Voltar a concorrer/);
- assert.match(panel,/Não concorre ao prêmio/);
+ assert.match(panel,/Não concorre/);
  assert.match(panel,/row\.isWinner&&<div className="oliverWinnerContact"/);
- assert.match(panel,/isPreviewGamesHost\(window\.location\.hostname\)/);
+});
+test('preview simula alteração visual, produção confirma somente após a API',()=>{
+ const panel=readFileSync(new URL('../admin-games.jsx',import.meta.url),'utf8');
+ assert.match(panel,/setEligibilityPreviewOverrides\(prev=>/);
+ assert.match(panel,/Object\.prototype\.hasOwnProperty\.call\(eligibilityPreviewOverrides,g\.id\)/);
+ assert.match(panel,/await api\(\{action:'adminPrizeEligibility'/);
+ assert.match(panel,/setGuesses\(prev=>prev\.map\(row=>/);
+ assert.match(panel,/aria-pressed=\{!displayedPrizeEligibility\(g\)\}/);
+ assert.match(panel,/disabled=\{eligibilityBusy!==null\|\|!!settings\?\.results_published\}/);
 });
