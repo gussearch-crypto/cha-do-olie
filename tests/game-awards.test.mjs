@@ -30,7 +30,7 @@ test('valida CRC de código PIX emitido pelo banco sem rede externa',()=>{
 });
 test('API vincula número de vencedores ao ranking público e à consulta',()=>{
  const src=readFileSync(new URL('../supabase/functions/oliver-games/index.ts',import.meta.url),'utf8');
- assert.match(src,/ranked\.slice\(0,countWinners\(config\)\)/);
+ assert.match(src,/awardedRows\(ranked,config\)/);
  assert.match(src,/sortForAwards\(birthRank\(all\|\|\[\],official\),config\)/);
  assert.match(src,/action==="adminAwardSettings"/);
  assert.match(src,/action==="adminGiftSet"/);
