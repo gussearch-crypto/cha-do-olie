@@ -31,7 +31,7 @@ test('API valida, persiste e recupera recado sem enviá-lo ao ranking público',
  assert.match(api,/family_message:familyMessage\|\|null/);
  assert.match(api,/weight_g,length_cm,family_message\"\)\.single\(\)/);
  assert.match(api,/participation_source,created_at,family_message\"\)/);
- assert.match(api,/contact_whatsapp,family_message\"\)\.order/);
+ assert.match(api,/contact_whatsapp,family_message,award_eligible\"\)\.order/);
  const publicBlock=api.slice(api.indexOf('if(action==="adminBirthRanking"||action==="publicBirthRanking")'),api.indexOf('if(action==="searchGuests")'));
  assert.doesNotMatch(publicBlock,/family_message/);
  assert.match(admin,/g\.family_message&&<div className="olieAdminFamilyMessage"/);
