@@ -55,7 +55,7 @@ const {data:config,error:ce}=await db.from("oliver_game_settings").select("*").e
 
 if(action==="adminListGuesses"){
  if(!(await admin(b.adminCode)))return reply({error:"unauthorized"},401);
- const {data:rows,error}=await db.from("oliver_game_guesses").select("id,participant_name,participation_source,birth_date,birth_time,weight_g,length_cm,belly_cm,created_at,outside_guest_list,guest_id,contact_whatsapp").order("created_at",{ascending:false});
+ const {data:rows,error}=await db.from("oliver_game_guesses").select("id,participant_name,participation_source,birth_date,birth_time,weight_g,length_cm,belly_cm,created_at,outside_guest_list,guest_id,contact_whatsapp,family_message").order("created_at",{ascending:false});
  if(error)return reply({error:"guesses_read_failed"},500);
  return reply({ok:true,settings:config,guesses:rows||[]});
 }
@@ -107,10 +107,13 @@ if(action==="remoteBirthSubmit"){
  if(!validPhone(phone))return reply({error:"invalid_whatsapp"},400);
  if(!validParticipantName(name))return reply({error:"full_name_required"},400);
  if(!iso(b.birth_date)||!validBirthTime(b.birth_time)||!finite(b.weight_g,100,7000)||!finite(b.length_cm,20,75))return reply({error:"invalid_birth_prediction"},400);
+ if(b.family_message!==undefined&&typeof b.family_message!=="string")return reply({error:"invalid_family_message"},400);
+ const familyMessage=String(b.family_message||"").trim();
+ if(familyMessage.length>500)return reply({error:"family_message_too_long"},400);
  const {data:prior,error:readError}=await db.from("oliver_game_guesses").select("participant_name,contact_whatsapp").not("birth_date","is",null);
  if(readError)return reply({error:"read_failed"},500);
  if((prior||[]).some((row:any)=>norm(row.participant_name)===norm(name)&&(row.contact_whatsapp===phone||!row.contact_whatsapp)))return reply({error:"guess_already_registered"},409);
- const {data:guess,error}=await db.from("oliver_game_guesses").insert({participant_name:name,participant_key:"online:"+norm(name)+":"+phone,contact_whatsapp:phone,guest_id:null,family_id:null,outside_guest_list:true,participation_source:"online",birth_date:b.birth_date,birth_time:b.birth_time,weight_g:Math.round(n(b.weight_g)),length_cm:n(b.length_cm)}).select("id,participant_name,birth_date,birth_time,weight_g,length_cm").single();
+ const {data:guess,error}=await db.from("oliver_game_guesses").insert({participant_name:name,participant_key:"online:"+norm(name)+":"+phone,contact_whatsapp:phone,guest_id:null,family_id:null,outside_guest_list:true,participation_source:"online",birth_date:b.birth_date,birth_time:b.birth_time,weight_g:Math.round(n(b.weight_g)),length_cm:n(b.length_cm),family_message:familyMessage||null}).select("id,participant_name,birth_date,birth_time,weight_g,length_cm,family_message").single();
  if(error)return reply({error:error.code==="23505"?"guess_already_registered":"save_failed"},error.code==="23505"?409:500);
  return reply({ok:true,guess});
 }
@@ -118,7 +121,7 @@ if(action==="lookupBirthByContact"){
  const phone=normalizePhone(b.whatsapp),guessId=String(b.guessId||"").trim(),name=norm(String(b.name||"").trim());
  if(!validPhone(phone)||(guessId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(guessId)))return reply({error:"invalid_lookup"},400);
  // Apenas o WhatsApp identifica o participante. Um número compartilhado pode ter mais de um palpite.
- let query=db.from("oliver_game_guesses").select("id,participant_name,birth_date,birth_time,weight_g,length_cm,participation_source,created_at").eq("contact_whatsapp",phone).not("birth_date","is",null);
+ let query=db.from("oliver_game_guesses").select("id,participant_name,birth_date,birth_time,weight_g,length_cm,participation_source,created_at,family_message").eq("contact_whatsapp",phone).not("birth_date","is",null);
  if(guessId)query=query.eq("id",guessId);
  const {data:matches,error}=await query.order("created_at",{ascending:false}).limit(20);
  if(error)return reply({error:"lookup_failed"},500);
