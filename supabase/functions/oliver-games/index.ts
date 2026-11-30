@@ -62,15 +62,6 @@ if(action==="adminListGuesses"){
  if(error)return reply({error:"guesses_read_failed"},500);
  return reply({ok:true,settings:config,guesses:rows||[]});
 }
-if(action==="adminPrizeEligibility"){
- if(!(await admin(b.adminCode)))return reply({error:"unauthorized"},401);
- if(config.results_published)return reply({error:"award_eligibility_locked"},409);
- const guessId=String(b.guessId||"");
- if(!/^[0-9a-f-]{36}$/i.test(guessId)||typeof b.eligible!=="boolean")return reply({error:"invalid_prize_eligibility"},400);
- const {data,error}=await db.from("oliver_game_guesses").update({award_eligible:b.eligible}).eq("id",guessId).not("birth_date","is",null).select("id,award_eligible").maybeSingle();
- if(error)return reply({error:"eligibility_save_failed"},500);
- return data?reply({ok:true,id:data.id,eligible:data.award_eligible}):reply({error:"guess_not_found"},404);
-}
 if(action==="adminGiftSet"){
   if(!(await admin(b.adminCode)))return reply({error:"unauthorized"},401);
   if(typeof b.remote_gift_url!=="string"||typeof b.remote_gift_message!=="string")return reply({error:"invalid_gift_fields"},400);
@@ -299,6 +290,15 @@ if(action==="adminDemoBirthRanking"){
  if(error)return reply({error:"demo_read_failed"},500);
  const ranking=sortForAwards(birthRank(guesses||[],official),config);
  return reply({ready:true,demo:true,official,ranking,total:ranking.length,winner_count:countWinners(config),winner_rule:awardRule(config),winner_rule_label:ruleLabels[awardRule(config)]});
+}
+if(action==="adminPrizeEligibility"){
+ if(!(await admin(b.adminCode)))return reply({error:"unauthorized"},401);
+ if(config.results_published)return reply({error:"award_eligibility_locked"},409);
+ const guessId=String(b.guessId||"");
+ if(!/^[0-9a-f-]{36}$/i.test(guessId)||typeof b.eligible!=="boolean")return reply({error:"invalid_prize_eligibility"},400);
+ const {data,error}=await db.from("oliver_game_guesses").update({award_eligible:b.eligible}).eq("id",guessId).not("birth_date","is",null).select("id,award_eligible").maybeSingle();
+ if(error)return reply({error:"eligibility_save_failed"},500);
+ return data?reply({ok:true,id:data.id,eligible:data.award_eligible}):reply({error:"guess_not_found"},404);
 }
 if(action==="adminAwardSettings"){
  if(!(await admin(b.adminCode)))return reply({error:"unauthorized"},401);
