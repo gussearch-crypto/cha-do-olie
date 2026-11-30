@@ -21,7 +21,7 @@ export function GameGuessProgress({date='',time='',weight=0,length=0,locked=fals
   </div>;
 }
 
-export function GameGuessReview({open,onClose,onConfirm,busy=false,name='',birthDate='',birthTime='',weightG=0,lengthCm=0,bellyCm=null}){
+export function GameGuessReview({open,onClose,onConfirm,busy=false,name='',birthDate='',birthTime='',weightG=0,lengthCm=0,bellyCm=null,familyMessage=''}){
   const backRef=useRef(null);
   useEffect(()=>{
     if(!open)return;
@@ -47,6 +47,7 @@ export function GameGuessReview({open,onClose,onConfirm,busy=false,name='',birth
         <div><Scale size={19}/><small>Peso</small><strong>{weightLabel(weightG)}</strong></div>
         <div><Ruler size={19}/><small>Comprimento</small><strong>{lengthLabel(lengthCm)}</strong></div>
       </div>}
+      {familyMessage&&<div className="olieReviewFamilyMessage"><strong>💌 Recadinho para a família</strong><p>{familyMessage}</p><small>Este recado ficará disponível apenas para a família.</small></div>}
       {belly&&<div className="olieReviewBelly"><Ruler size={19}/><span>Medida da barriga</span><strong>{Number(bellyCm).toLocaleString('pt-BR',{maximumFractionDigits:1})} cm</strong></div>}
       <p className="olieReviewWarning"><CheckCircle2 size={18}/> Seu registro será definitivo. Confira todas as medidas.</p>
       <div className="olieReviewActions">
