@@ -110,7 +110,6 @@ const fields=[['belly_cm','Medida da barriga (cm)','number'],['actual_birth_date
 const birthGuesses=guesses.filter(g=>g.birth_date!=null);
 const bellyGuesses=guesses.filter(g=>g.belly_cm!=null);
 const remoteGuesses=birthGuesses.filter(g=>g.participation_source==='online');
-const nonCompetingGuesses=birthGuesses.filter(g=>g.award_eligible===false);
 const localGuesses=birthGuesses.filter(g=>g.participation_source!=='online');
 const familyMessages=remoteGuesses.filter(g=>typeof g.family_message==='string'&&g.family_message.trim()).sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0));
 const visibleFamilyMessages=familyMessages.filter(g=>(String(g.participant_name||'')+' '+g.family_message).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(messageSearch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()));
@@ -130,7 +129,6 @@ const [eligibilityBusy,setEligibilityBusy]=useState(null);
 const [eligibilityPreviewOverrides,setEligibilityPreviewOverrides]=useState({});
 const previewEligibility=isPreviewGamesHost(window.location.hostname);
 const displayedPrizeEligibility=g=>previewEligibility&&Object.prototype.hasOwnProperty.call(eligibilityPreviewOverrides,g.id)?eligibilityPreviewOverrides[g.id]:g.award_eligible!==false;
-const displayedNonCompeting=birthGuesses.filter(g=>!displayedPrizeEligibility(g));
 const changePrizeEligibility=async(guess,eligible)=>{
  if(previewEligibility){setEligibilityPreviewOverrides(prev=>({...prev,[guess.id]:eligible}));setError('');setNote('Simulação: '+guess.participant_name+(eligible?' voltou a concorrer.':' foi marcado como não concorrente.')+' Nenhuma alteração foi gravada no Supabase.');return}
  if(settings?.results_published){setError('As regras de premiação estão bloqueadas após a publicação dos resultados.');return}
@@ -141,6 +139,10 @@ const changePrizeEligibility=async(guess,eligible)=>{
  catch(e){setError(e.message==='award_eligibility_locked'?'As regras estão bloqueadas após a publicação.':'Não foi possível salvar. Verifique a API e tente novamente.')}
  finally{setEligibilityBusy(null)}
 };
+const eligibilityControl=g=><div className="olieGuessEligibility">
+ <span className={'olieGuessEligibilityStatus '+(!displayedPrizeEligibility(g)?'isExcluded':'')}>{displayedPrizeEligibility(g)?'🏆 Concorre ao prêmio':'✓ Não concorre · pontos preservados'}{previewEligibility&&Object.prototype.hasOwnProperty.call(eligibilityPreviewOverrides,g.id)&&<small> · Simulação</small>}</span>
+ <button type="button" className="olieGuessEligibilityButton" aria-pressed={!displayedPrizeEligibility(g)} disabled={eligibilityBusy!==null||!!settings?.results_published} onClick={()=>changePrizeEligibility(g,!displayedPrizeEligibility(g))}>{eligibilityBusy===g.id?'Salvando...':displayedPrizeEligibility(g)?'Não concorre':'Voltar a concorrer'}</button>
+ </div>;
 const openGameControl=(target)=>{setFocusControl(target);setSection('entries')};
 const sections=[['overview','Visão geral'],['entries','Palpites ('+birthGuesses.length+')'],['messages','💌 Recadinhos ('+familyMessages.length+')'],['results','Resultados']];
 return <section className="oliverGamesAdmin oliverGamesAdminFocused" style={{padding:'22px 0'}}>
@@ -229,23 +231,14 @@ return <section className="oliverGamesAdmin oliverGamesAdminFocused" style={{pad
      <p className="olieFamilyMessagesPrivacy">🔒 Acesso administrativo. Os recadinhos não aparecem no ranking público nem na lista de participantes.</p>
     </section>
    </div>}
-  {section==='entries'&&<div className="olieGamesSection"><div className="olieGamesSectionIntro"><h3>Palpites e participantes</h3><p>Consulte os palpites e defina quem poderá concorrer aos prêmios.</p></div>
-   <section className="gameCard olieEligibilityPanel" aria-label="Elegibilidade dos palpites para premiação">
-    <div className="olieEligibilityHead"><div><h3>🏆 Quem concorre aos prêmios?</h3><p>Participantes marcados como “Não concorre” continuam registrados e com pontuação, mas os prêmios passam para os próximos elegíveis.</p></div><span>{displayedNonCompeting.length} {displayedNonCompeting.length===1?'palpite não concorrente':'palpites não concorrentes'}</span></div>
-    {guessesLoading&&!guessesLoaded?<p>Carregando participantes...</p>:birthGuesses.length===0?<p>Não há palpites de nascimento registrados.</p>:<div className="olieEligibilityList">{[...birthGuesses].sort((a,b)=>String(a.participant_name||'').localeCompare(String(b.participant_name||''),'pt-BR')).map(g=><div key={g.id} className={'olieEligibilityRow '+(!displayedPrizeEligibility(g)?'notEligible':'')}>
-      <div><strong>{g.participant_name}</strong><small>{g.participation_source==='online'?'Online':'Presencial'} · {!displayedPrizeEligibility(g)?'Não concorre ao prêmio — pontuação mantida':'Concorre ao prêmio'}</small></div>
-      <button type="button" aria-pressed={!displayedPrizeEligibility(g)} disabled={eligibilityBusy!==null||!!settings?.results_published} onClick={()=>changePrizeEligibility(g,!displayedPrizeEligibility(g))}>{eligibilityBusy===g.id?'Salvando...':!displayedPrizeEligibility(g)?'✓ Não concorre · Reverter':'Não concorre ao prêmio'}</button>
-    </div>)}</div>}
-    {settings?.results_published&&<p className="olieEligibilityNote">A configuração está bloqueada porque os resultados já foram publicados.</p>}
-    {isPreviewGamesHost(window.location.hostname)&&<p className="olieEligibilityNote">Prévia de simulação: clique em “Não concorre ao prêmio” para testar a seleção. O cartão e o contador mudarão, mas nada será gravado no Supabase.</p>}
-   </section>
+  {section==='entries'&&<div className="olieGamesSection"><div className="olieGamesSectionIntro"><h3>Palpites e participantes</h3><p>Consulte os palpites registrados e, quando necessário, ajuste a elegibilidade diretamente no registro do participante.</p></div>
    <section className="gameCard olieOnlineEntries" id="olie-remote-received" aria-label="Palpites online registrados">
     <div className="olieOnlineEntriesHead"><div><h3>🍼 Palpites online registrados <span>({remoteGuesses.length})</span></h3><p>Dados lidos diretamente da API. Estes registros não dependem do navegador do participante.</p></div><button type="button" className="olieOnlineEntriesRefresh" onClick={load} disabled={guessesLoading}>{guessesLoading?'Atualizando...':'Atualizar palpites'}</button></div>
     {guessLoadError&&<p className="olieOnlineEntriesError" role="alert">{guessLoadError}</p>}
     {!guessesLoaded&&!guessLoadError?<p role="status">Consultando palpites no servidor...</p>:guessesLoaded&&remoteGuesses.length===0?<p className="olieOnlineEntriesEmpty">Nenhum palpite online encontrado na última consulta ao Supabase.</p>:<div className="olieOnlineEntriesList">
       {[...remoteGuesses].sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0)).map(g=><article key={g.id} className="olieOnlineEntry">
         <div><strong>{g.participant_name||'Participante sem nome'}</strong><small>Registrado em {g.created_at?new Date(g.created_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'data indisponível'} · Online{g.contact_whatsapp?' · WhatsApp final '+String(g.contact_whatsapp).slice(-4):''}</small></div>
-        <dl><div><dt>Nascimento</dt><dd>{g.birth_date?g.birth_date.split('-').reverse().join('/'):'—'} {g.birth_time?'às '+String(g.birth_time).slice(0,5):''}</dd></div><div><dt>Peso previsto</dt><dd>{g.weight_g??'—'} g</dd></div><div><dt>Comprimento</dt><dd>{g.length_cm??'—'} cm</dd></div></dl>{g.family_message&&<div className="olieAdminFamilyMessage"><strong>💌 Recadinho para a família</strong><p>{g.family_message}</p></div>}
+        <dl><div><dt>Nascimento</dt><dd>{g.birth_date?g.birth_date.split('-').reverse().join('/'):'—'} {g.birth_time?'às '+String(g.birth_time).slice(0,5):''}</dd></div><div><dt>Peso previsto</dt><dd>{g.weight_g??'—'} g</dd></div><div><dt>Comprimento</dt><dd>{g.length_cm??'—'} cm</dd></div></dl>{eligibilityControl(g)}{g.family_message&&<div className="olieAdminFamilyMessage"><strong>💌 Recadinho para a família</strong><p>{g.family_message}</p></div>}
       </article>)}
     </div>}
     <p className="olieOnlineEntriesFoot">A consulta do participante exige o nome e o WhatsApp utilizados no cadastro. Para revisão de duplicidades, use Mais opções → Auditoria e participantes.</p>
@@ -291,7 +284,7 @@ return <section className="oliverGamesAdmin oliverGamesAdminFocused" style={{pad
   {section==='audit'&&<div className="olieGamesSection"><div className="olieGamesSectionIntro"><h3>Participantes e auditoria</h3><p>Revise identificação e registros incompletos. Alertas não desclassificam participantes automaticamente.</p></div>
    <BirthRegistrationAudit adminCode={code}/>
    {missingTimes.length>0&&<div className="gameCard"><h3>Palpites antigos sem horário</h3><p>Os registros anteriores à inclusão da hora continuam preservados. Para entrarem no ranking geral, precisam informar o horário originalmente escolhido. Complete somente com a informação confirmada pelo participante, antes de registrar o nascimento oficial.</p>{guesses.filter(g=>g.birth_date&&!g.birth_time).length===0?<p>Todos os palpites de nascimento possuem horário.</p>:guesses.filter(g=>g.birth_date&&!g.birth_time).map(g=><LegacyBirthTime key={g.id} guess={g} adminCode={code} onSaved={load}/>)}</div>}
-   <details className="olieGamesDisclosure"><summary>Ver todos os palpites registrados ({guesses.length})</summary><div className="gameCard"><h3>Palpites registrados ({guesses.length} participantes)</h3><div className="guessTable"><div><b>Convidado</b><b>Barriga</b><b>Data</b></div>{guesses.map(g=><div key={g.id}><span>{g.participant_name}{g.outside_guest_list===true&&<small className="gameUnlistedBadge">Fora da lista · conferir após o evento</small>}{g.guest_id&&<small className="gameListedBadge">Convidado identificado</small>}</span><span>{g.belly_cm??'—'} cm</span><span>{g.birth_date||'—'} {g.birth_time?'às '+String(g.birth_time).slice(0,5):g.birth_date?'(horário não registrado)':''}<small style={{display:'block'}}>{g.participation_source==='online'?'À distância · ':''}Peso: {g.weight_g??'—'} g · {g.length_cm??'—'} cm</small></span></div>)}</div></div></details>
+   <details className="olieGamesDisclosure"><summary>Ver todos os palpites registrados ({guesses.length})</summary><div className="gameCard"><h3>Palpites registrados ({guesses.length} participantes)</h3><div className="guessTable"><div><b>Convidado</b><b>Barriga</b><b>Data</b></div>{guesses.map(g=><div key={g.id}><span>{g.participant_name}{g.outside_guest_list===true&&<small className="gameUnlistedBadge">Fora da lista · conferir após o evento</small>}{g.guest_id&&<small className="gameListedBadge">Convidado identificado</small>}</span><span>{g.belly_cm??'—'} cm</span><span>{g.birth_date||'—'} {g.birth_time?'às '+String(g.birth_time).slice(0,5):g.birth_date?'(horário não registrado)':''}<small style={{display:'block'}}>{g.participation_source==='online'?'À distância · ':''}Peso: {g.weight_g??'—'} g · {g.length_cm??'—'} cm</small>{g.birth_date&&g.participation_source!=='online'&&eligibilityControl(g)}</span></div>)}</div></div></details>
   </div>}
   {section==='tests'&&<div className="olieGamesSection"><div className="olieGamesSectionIntro"><h3>Testes e manutenção</h3><p>O laboratório usa dados fictícios isolados. As ações de limpeza abaixo afetam dados oficiais e exigem cuidado.</p></div>
    <div className="gameCard"><h3>🧪 Teste completo do módulo</h3><p>Simule cadastro, consulta por WhatsApp, encerramento, nascimento e revelação de ponta a ponta, sem modificar os palpites e resultados reais.</p><a className="revealButton" href="/games/teste" target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",textDecoration:"none"}}>Abrir laboratório dos Jogos do Oliver ↗</a></div>
