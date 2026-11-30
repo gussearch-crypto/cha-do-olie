@@ -833,3 +833,24 @@
 .oliverGamesAdmin .olieFamilyMessageCard p{margin:14px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;color:#46533c}
 .oliverGamesAdmin .olieFamilyMessagesPrivacy{font-size:12px;color:#728268;margin:0}
 @media(max-width:700px){.oliverGamesAdmin .olieFamilyMessagesList{grid-template-columns:minmax(0,1fr)}.oliverGamesAdmin .olieFamilyMessagesHead button{width:100%}}
+
+/* Jogos > Palpites: exclusão da premiação sem remoção da participação. */
+.oliverGamesAdmin .olieEligibilityPanel{display:grid;gap:16px;margin-bottom:18px}
+.oliverGamesAdmin .olieEligibilityHead{display:flex;align-items:start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.oliverGamesAdmin .olieEligibilityHead h3{margin:0 0 6px;color:#405b35}
+.oliverGamesAdmin .olieEligibilityHead p{margin:0;max-width:710px;line-height:1.6;font-size:13px;color:#728268}
+.oliverGamesAdmin .olieEligibilityHead>span{border-radius:99px;background:#eff1e6;padding:7px 11px;font-weight:700;color:#5b6e48;font-size:12px}
+.oliverGamesAdmin .olieEligibilityList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.oliverGamesAdmin .olieEligibilityRow{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid #dce5d4;border-radius:12px;background:#fffdf7}
+.oliverGamesAdmin .olieEligibilityRow.notEligible{background:#f8f2ed;border-color:#e6d5c9}
+.oliverGamesAdmin .olieEligibilityRow>div{min-width:0;display:grid;gap:5px}
+.oliverGamesAdmin .olieEligibilityRow strong{font-size:13px;color:#405a35;overflow-wrap:anywhere}
+.oliverGamesAdmin .olieEligibilityRow small{font-size:11px;color:#708168}
+.oliverGamesAdmin .olieEligibilityRow.notEligible small{color:#975e4c}
+.oliverGamesAdmin .olieEligibilityRow button{border:1px solid #b7c8a9;border-radius:9px;padding:9px 11px;background:#f0f6e9;color:#476139;cursor:pointer;font-weight:700;font-size:12px}
+.oliverGamesAdmin .olieEligibilityRow.notEligible button{background:#fff6ef;border-color:#dfc7b7;color:#80543f}
+.oliverGamesAdmin .olieEligibilityRow button:disabled{opacity:.55;cursor:not-allowed}
+.oliverGamesAdmin .olieEligibilityRow button:focus-visible{outline:3px solid #a1b78d;outline-offset:2px}
+.oliverGamesAdmin .olieEligibilityNote{margin:0;font-size:12px;color:#806c54}
+@media(max-width:800px){.oliverGamesAdmin .olieEligibilityList{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:450px){.oliverGamesAdmin .olieEligibilityRow{align-items:stretch;flex-direction:column}.oliverGamesAdmin .olieEligibilityRow button{width:100%}}
