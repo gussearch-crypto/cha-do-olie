@@ -66,8 +66,8 @@ test('edição de presença e fraldas são áreas separadas com cancelamento seg
  assert.match(ui,/const cancelEdit=\(\)=>\{if\(savedDraft\)/);
  assert.match(ui,/setPeople\(savedDraft\.people\.map/);
  assert.match(ui,/setGiftMode\(savedDraft\.giftMode\)/);
- assert.match(ui,/disabled=\{locked\|\|deadlineExpired\}/);
- assert.match(ui,/disabled=\{locked\|\|deadlineExpired\|\|!attending\}/);
+ assert.match(ui,/disabled=\{locked\}/);
+ assert.match(ui,/disabled=\{locked\|\|!attending\}/);
  assert.match(css,/\.rsvpShell \.inviteEntryChoices/);
  assert.match(css,/@media\(max-width:680px\)/);
 });
