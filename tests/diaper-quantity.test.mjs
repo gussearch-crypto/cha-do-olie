@@ -71,3 +71,11 @@ test('edição de presença e fraldas são áreas separadas com cancelamento seg
  assert.match(css,/\.rsvpShell \.inviteEntryChoices/);
  assert.match(css,/@media\(max-width:680px\)/);
 });
+
+test('30/11 é apenas prazo interno e não bloqueia confirmados nem pendentes',()=>{
+ assert.doesNotMatch(api,/RSVP_CUTOFF|isLateLegacy|rsvp_deadline_expired/);
+ assert.doesNotMatch(ui,/deadlineExpired|O prazo inicial deste convite terminou|A referência de 30\/11/);
+ assert.match(api,/if\(before\?\.invite_status==="declined"\)return json\(\{error:"declined_locked"\},409\)/);
+ assert.match(api,/family:\{deadlineExpired:false/);
+ assert.match(ui,/inviteView!=='summary'&&<>/);
+});
